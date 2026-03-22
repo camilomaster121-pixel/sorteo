@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Sorteo PRO</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<style>
+body {
+  font-family: Arial;
+  background: linear-gradient(135deg,#667eea,#764ba2);
+  color: white;
+  text-align: center;
+  padding: 20px;
+}
+
+.container {
+  background: white;
+  color: black;
+  padding: 20px;
+  border-radius: 12px;
+  max-width: 400px;
+  margin: auto;
+}
+
+input, button {
+  padding: 10px;
+  margin: 5px;
+  width: 90%;
+  border-radius: 8px;
+  border: none;
+}
+
+button {
+  background: #667eea;
+  color: white;
+  cursor: pointer;
+}
+
+button:hover {
+  background: #5a67d8;
+}
+
+#adminPanel {
+  display: none;
+}
+
+ul {
+  list-style: none;
+  padding: 0;
+}
+
+li {
+  background: #f1f1f1;
+  margin: 5px 0;
+  padding: 8px;
+  border-radius: 6px;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+  <h2>🎉 Sorteo</h2>
+
+  <input id="nombre" placeholder="Escribe tu nombre">
+  <button onclick="registrar()">Participar</button>
+
+  <p id="msg"></p>
+
+  <div id="adminPanel">
+    <button onclick="elegirGanador()">Elegir ganador</button>
+    <h3 id="ganadorTexto"></h3>
+  </div>
+
+  <ul id="lista"></ul>
+</div>
+
+<!-- FIREBASE (VERSIÓN CORRECTA CDN) -->
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getFirestore, collection, addDoc, getDocs } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+// 🔥 TU CONFIG YA PUESTA
+const firebaseConfig = {
+  apiKey: "AIzaSyBq4j07p0et7E2FJ7vnYyUdI711d2he1w4",
+  authDomain: "sorteo-83dcf.firebaseapp.com",
+  projectId: "sorteo-83dcf",
+};
+
+// INICIALIZAR
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+
+// ELEMENTOS
+const lista = document.getElementById("lista");
+const msg = document.getElementById("msg");
+
+// 🔐 ADMIN OCULTO
+const params = new URLSearchParams(window.location.search);
+if (params.get("admin") === "1234") {
+  document.getElementById("adminPanel").style.display = "block";
+}
+
+// ✅ REGISTRAR
+window.registrar = async function() {
+  const nombreInput = document.getElementById("nombre");
+  const nombre = nombreInput.value.trim();
+
+  if (!nombre) {
+    msg.textContent = "⚠️ Escribe un nombre";
+    return;
+  }
+
+  try {
+    await addDoc(collection(db, "participantes"), {
+      nombre: nombre
+    });
+
+    msg.textContent = "✅ ¡Registrado!";
+    nombreInput.value = "";
+    cargar();
+  } catch (error) {
+    msg.textContent = "❌ Error al guardar";
+    console.error(error);
+  }
+}
+
+// 📋 CARGAR LISTA
+async function cargar() {
+  lista.innerHTML = "";
+
+  const querySnapshot = await getDocs(collection(db, "participantes"));
+
+  querySnapshot.forEach(doc => {
+    let li = document.createElement("li");
+    li.textContent = doc.data().nombre;
+    lista.appendChild(li);
+  });
+}
+
+// 🎉 GANADOR
+window.elegirGanador = async function() {
+  const querySnapshot = await getDocs(collection(db, "participantes"));
+  let nombres = [];
+
+  querySnapshot.forEach(doc => {
+    nombres.push(doc.data().nombre);
+  });
+
+  if (nombres.length === 0) {
+    document.getElementById("ganadorTexto").textContent = "No hay participantes";
+    return;
+  }
+
+  const random = Math.floor(Math.random() * nombres.length);
+  document.getElementById("ganadorTexto").textContent = "🏆 Ganador: " + nombres[random];
+}
+
+// CARGAR AL INICIO
+cargar();
+
+</script>
+
+</body>
+</html>
